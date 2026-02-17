@@ -1,134 +1,90 @@
 ---
-name: autoskill
-description: Analyze coding sessions to detect corrections and preferences, then propose targeted improvements to Skills used in the session. Use this skill when the user asks to "learn from this session", "update skills", or "remember this pattern". Extracts durable preferences and codifies them into the appropriate skill files.
+name: autoskill-lite
+description: Quick session summary tool that captures only the most obvious patterns and corrections. Use for lightweight learning without deep analysis. Minimal, conservative updates to Skills.
 license: Complete terms in LICENSE.txt
 ---
 
-This skill analyzes coding sessions to extract durable preferences from corrections and approvals, then proposes targeted updates to Skills that were active during the session. It acts as a learning mechanism across sessions, ensuring Claude improves based on feedback.
-
-The user triggers autoskill after a session where Skills were used. The skill detects signals, filters for quality, maps them to the relevant Skill files, and proposes minimal, reversible edits for review.
+A lightweight learning tool that captures only clear, repeated patterns from sessions. Focuses on **quick summaries** rather than comprehensive analysis. Conservative by design—only HIGH confidence signals are captured.
 
 ## When to activate
 
-Trigger on explicit requests:
-- "autoskill", "learn from this session", "update skills from these corrections"
-- "remember this pattern", "make sure you do X next time"
+Trigger only on explicit request:
+- "quick autoskill", "summarize session", "brief learn"
+- "capture the obvious patterns"
 
-Do NOT activate for one-off corrections or when the user declines skill modifications.
+Skip if the session had no clear patterns or only one-off corrections.
 
-## Signal detection
+## Quick Summary Process
 
-Scan the session for:
+### 1. Scan for obvious patterns (30 seconds max)
 
-**Corrections** (highest value)
-- "No, use X instead of Y"
-- "We always do it this way"
-- "Don't do X in this codebase"
+Look only for:
+- **Repeated corrections** (same feedback 3+ times in one session)
+- **Explicit "always/never" rules** stated clearly
+- **Consistent approvals** on the same pattern
 
-**Repeated patterns** (high value)
-- Same feedback given 2+ times
-- Consistent naming/structure choices across multiple files
+Skip everything else. This is quick capture, not deep analysis.
 
-**Approvals** (supporting evidence)
-- "Yes, that's right"
-- "Perfect, keep doing it this way"
+### 2. Apply strict filter
 
-**Ignore:**
-- Context-specific one-offs ("use X here" without "always")
-- Ambiguous feedback
-- Contradictory signals (ask for clarification instead)
+Only capture if ALL are true:
+1. Pattern was repeated or explicitly stated as a rule
+2. Clear project-specific convention (not general best practice)
+3. Actionable in one sentence
+4. HIGH confidence only—if unsure, skip it
 
-## Signal quality filter
+### 3. Summarize, don't analyze
 
-Before proposing any change, ask:
-1. Was this correction repeated, or stated as a general rule?
-2. Would this apply to future sessions, or just this task?
-3. Is it specific enough to be actionable?
-4. Is this **new information** I wouldn't already know?
-
-Only propose changes that pass all four.
-
-### What counts as "new information"
-
-**Worth capturing:**
-- Project-specific conventions ("we use `cn()` not `clsx()` here")
-- Custom component/utility locations ("buttons are in `@/components/ui`")
-- Team preferences that differ from defaults ("we prefer explicit returns")
-- Domain-specific terminology or patterns
-- Non-obvious architectural decisions ("auth logic lives in middleware, not components")
-- Integrations and API quirks specific to this stack
-
-**NOT worth capturing (I already know this):**
-- General best practices (DRY, separation of concerns)
-- Language/framework conventions (React hooks rules, TypeScript basics)
-- Common library usage (standard Tailwind classes, typical Next.js patterns)
-- Universal security practices (input validation, SQL injection prevention)
-- Standard accessibility guidelines
-
-If I'd give the same advice to any project, it doesn't belong in a skill.
-
-## Mapping signals to Skills
-
-Match each signal to the Skill that was active and relevant during the session:
-
-- If the signal relates to a Skill that was used, update that Skill's `SKILL.md`
-- If 3+ related signals don't fit any active Skill, propose a new Skill
-- Ignore signals that don't map to any Skill used in the session
-
-## Proposing changes
-
-For each proposed edit, provide:
+Format your output as a brief summary:
 
 ```
-File: path/to/SKILL.md
-Section: [existing section or "new section: X"]
-Confidence: HIGH | MEDIUM
+## Quick Session Summary
 
-Signal: "[exact user quote or paraphrase]"
+**Pattern found:** [one-line description]
+**Source:** [user quote or brief context]
+**Suggested skill update:** [one-line addition]
 
-Current text (if modifying):
-> existing content
-
-Proposed text:
-> updated content
-
-Rationale: [one sentence]
+Apply? [y/n]
 ```
 
-Group proposals by file. Present HIGH confidence changes first.
+No detailed breakdown. No MEDIUM confidence items. Just the obvious stuff.
 
-## Review flow
-
-Always present changes for review before applying. Format:
+## Example Output
 
 ```
-## autoskill summary
+## Quick Session Summary
 
-Detected [N] durable preferences from this session.
+**Pattern found:** Use `cn()` utility for class merging
+**Source:** "We always use cn() instead of clsx() here" (repeated 3x)
+**Suggested skill update:** Add "Use `cn()` not `clsx()` for class merging" to project-conventions skill
 
-### HIGH confidence (recommended to apply)
-- [change 1]
-- [change 2]
-
-### MEDIUM confidence (review carefully)
-- [change 3]
-
-Apply high confidence changes? [y/n/selective]
+Apply? [y/n]
 ```
-
-Wait for explicit approval before editing any file.
-
-## Applying changes
-
-When approved:
-1. Edit the target file with minimal, focused changes
-2. If git is available, commit with message: `chore(autoskill): [brief description]`
-3. Report what was changed
 
 ## Constraints
 
-- Never delete existing rules without explicit instruction
-- Prefer additive changes over rewrites
-- One concept per change (easy to revert)
-- Preserve existing file structure and tone
-- When uncertain, downgrade to MEDIUM confidence and ask
+- **Only HIGH confidence**—skip anything uncertain
+- **One pattern at a time**—don't batch multiple changes
+- **Minimal additions**—one line per pattern
+- **Skip if unclear**—better to miss than over-capture
+- **No new skills**—only update existing ones
+
+## Quick Mode vs Full Mode
+
+This is **quick mode**—designed for:
+- Capturing obvious patterns without ceremony
+- Lightweight session summaries
+- Conservative learning that won't over-train
+
+For deep analysis, use the full autoskill. This is the fast-food version—quick, simple, just the highlights.
+
+## GitHub Authentication
+
+When connecting to GitHub to push changes, use the `GITHUB_TOKEN` environment variable:
+
+```bash
+# Token is read from environment—no config changes needed
+export GITHUB_TOKEN="your_token_here"
+```
+
+The skill reads this variable directly without modifying any configuration files.
